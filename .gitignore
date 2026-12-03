@@ -1,0 +1,35 @@
+# Icarus Verilog / Simulation build outputs
+*.vvp
+*.vcd
+*.lxt
+*.lxt2
+*.fst
+*.ghw
+*.log
+*.out
+
+# Backup & temporary files
+*.bak
+*.tmp
+*.swp
+*~
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+*.code-workspace
+
+# FPGA Toolchains (Vivado / Quartus)
+*.jou
+*.str
+*.Xil/
+*.cache/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+db/
+incremental_db/
+output_files/
+simulation/
