@@ -17,6 +17,7 @@ sim/results/
 *.tmp
 *.swp
 *~
+~$*
 
 # OS & Editor files
 .DS_Store

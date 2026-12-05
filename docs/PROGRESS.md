@@ -15,7 +15,7 @@
 | **4. Thực nghiệm trên ảnh thật + Đánh giá PSNR** | ✅ Hoàn thành | `tb/tb_image_sim.v`, `scripts/run_image_experiment.py`, `docs/images/` | **0 lỗi bit-exact** (57,600 mẫu/ảnh), **PSNR = 63.14 – 71.14 dB**, MaxErr $\le 1$ |
 | **5. Tổng hợp FPGA Cyclone V (DE10-Standard — Quartus 18.1)** | ✅ Hoàn thành | `quartus/build_quartus.tcl`, `quartus/build_avalon.tcl`, `docs/fpga_synthesis_report.md` | **0 Errors**; `< 1% ALM`, `6 DSP`, `0 BRAM`; **$f_{\max}$ = 267.88 MHz** (lõi thuần) / **165.62 MHz** (Avalon-MM) — vượt chuẩn 1080p@60fps (148.5 MHz) |
 | **6. Mô phỏng hậu tổng hợp (Gate-Level Simulation — ModelSim 10.5b)** | ✅ Hoàn thành | `quartus/run_modelsim_gls.do`, `quartus/run_modelsim_avalon_gls.do` | **100% PASS (0 Errors)** trên cả 2 netlist mức cổng `.vo` Cyclone V |
-| **7. Viết báo cáo Word/LaTeX & Slide thuyết trình** | ⏳ Đang làm | `docs/` (đủ số liệu & hình ảnh) | Thành viên nhóm pull repo về để hoàn thiện theo khung bên dưới |
+| **7. Báo cáo đồ án Word & Slide thuyết trình** | ✅ Hoàn thành | `BaoCao_DoAn_ColorCorrectionIP.docx`, `Slide_ThuyetTrinh_ColorCorrectionIP.pptx` | Báo cáo 16 trang (đủ sơ đồ, bảng biểu, Mục lục tự động, Tài liệu tham khảo) & 10 Slide có kịch bản thuyết trình (Speaker Notes) |
 
 ---
 
