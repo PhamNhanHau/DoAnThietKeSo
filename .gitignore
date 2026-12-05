@@ -36,4 +36,10 @@ Thumbs.db
 db/
 incremental_db/
 output_files/
+output_files_avalon/
 simulation/
+*.qws
+c5_pin_model_dump.txt
+modelsim.ini
+transcript
+vsim.wlf

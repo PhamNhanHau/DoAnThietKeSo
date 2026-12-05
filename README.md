@@ -1,38 +1,79 @@
-# DoAnMonHoc — Color Correction IP Core
+# DoAnMonHoc — Color Correction IP Core (FPGA Cyclone V)
 
-Đồ án môn học thiết kế lõi IP phần cứng **Color Correction Matrix (CCM)** bằng Verilog cho xử lý ảnh/video thời gian thực trên FPGA (Camera → FPGA → HDMI).
+Đồ án môn học thiết kế lõi IP phần cứng **Color Correction Matrix (CCM) 3×3** bằng Verilog cho xử lý ảnh/video thời gian thực trên FPGA (**Camera → FPGA → HDMI**), tích hợp giao tiếp **Avalon-MM Slave + Shadow Registers đồng bộ `vsync`** nhắm mục tiêu board **Terasic DE10-Standard (Cyclone V `5CSXFC6D6F31C6`)**.
+
+> **Dành cho thành viên viết báo cáo & làm slide:** Đọc trước [docs/PROGRESS.md](docs/PROGRESS.md) — đã tổng hợp đầy đủ tiến độ, dàn ý báo cáo, khung 10 slide thuyết trình, số liệu và ảnh so sánh Trước/Sau.
+
+---
 
 ## Cấu trúc thư mục
 
-- `src/color_correction_core.v`: Lõi IP hiệu chỉnh màu 3x3 dạng pipeline 3 tầng (Q4.12 fixed-point, offset, làm tròn, bão hòa `[0, 255]`, chế độ `bypass`).
-- `tb/color_correction_core_tb.v`: Testbench tự động kiểm tra 6 kịch bản chức năng.
-- `tb/tb_image_sim.v`: Testbench bơm ảnh thật (`.hex`) qua lõi IP ở tốc độ 1 pixel/clock kèm `valid`/`hsync`/`vsync`.
-- `scripts/run_image_experiment.py`: Script Python (không cần cài thêm thư viện ngoài) chạy thực nghiệm ảnh thật qua Icarus Verilog, xuất ảnh PNG so sánh trước/sau và tính chỉ số **Bit-Exact / MAE / MaxErr / PSNR (dB)** so với Golden Model `float64`.
-- `sim/`: Chứa file biên dịch `.vvp`, dạng sóng `.vcd`, và thư mục kết quả `sim/results/*.png`.
-- `docs/architecture.md`: Tài liệu kiến trúc sơ bộ (sơ đồ hệ thống, công thức toán học, pipeline 3 tầng, lộ trình tích hợp FPGA).
+```text
+DoAnMonHoc/
+├── src/                               # Mã nguồn Verilog RTL
+│   ├── color_correction_core.v        # Lõi CCM 3x3 pipeline 3 tầng (Q4.12, offset, round, clamp, bypass)
+│   └── color_correction_avalon.v      # Lớp bọc Avalon-MM Slave + Shadow Registers đồng bộ vsync
+├── tb/                                # Testbench kiểm chứng
+│   ├── color_correction_core_tb.v     # Unit test 6 kịch bản cho lõi thuần
+│   ├── color_correction_avalon_tb.v   # Unit test Avalon-MM & chống xé hình trước/sau vsync
+│   └── tb_image_sim.v                 # Testbench bơm ảnh thật (.hex) ở tốc độ 1 pixel/clock
+├── scripts/
+│   └── run_image_experiment.py        # Thực nghiệm ảnh thật (Python stdlib + Icarus Verilog + PSNR)
+├── quartus/                           # Tổng hợp FPGA (Quartus Prime 18.1) & Gate-Level Sim (ModelSim)
+│   ├── color_correction_core.qpf/.qsf/.sdc
+│   ├── color_correction_avalon.qpf/.qsf
+│   ├── build_quartus.tcl              # Script tổng hợp lõi thuần trên Cyclone V
+│   ├── build_avalon.tcl               # Script tổng hợp phiên bản Avalon-MM trên Cyclone V
+│   ├── run_modelsim_gls.do            # Post-fit Gate-Level Simulation (lõi thuần)
+│   └── run_modelsim_avalon_gls.do     # Post-fit Gate-Level Simulation (Avalon-MM)
+├── docs/                              # Tài liệu báo cáo, số liệu & hình ảnh kết quả
+│   ├── PROGRESS.md                    # Tiến độ + Dàn ý báo cáo & Slide thuyết trình
+│   ├── architecture.md                # Kiến trúc hệ thống, công thức Q4.12, sơ đồ pipeline 3 tầng
+│   ├── fpga_synthesis_report.md       # Báo cáo tài nguyên, Fmax, Avalon-MM register map & GLS
+│   └── images/                        # Ảnh PNG so sánh Trước/Sau chạy qua Verilog RTL
+└── sim/                               # Thư mục tạm chứa file mô phỏng (.vvp, .vcd — gitignored)
+```
 
-## Cách biên dịch và mô phỏng (Icarus Verilog + GTKWave)
+---
 
-### 1. Chạy Unit Test (6 kịch bản + sóng GTKWave)
-Mở PowerShell tại thư mục `DoAnMonHoc`:
+## Tóm tắt kết quả đã kiểm chứng
 
+- **Mô phỏng chức năng (Icarus Verilog):** `100% PASS` cả lõi thuần (6 kịch bản) và phiên bản Avalon-MM (chống xé hình theo `vsync`).
+- **Thực nghiệm ảnh thật (19,200 pixel × 5 preset):** **0 lỗi bit-exact**, **PSNR = 63.14 – 71.14 dB**, Max Error $\le 1$ mức xám.
+- **Tổng hợp FPGA (Quartus 18.1 — Cyclone V `5CSXFC6D6F31C6`):**
+  - Lõi thuần: `120 ALMs (< 1%)`, `320 FF`, `6 DSP (5%)`, `0 BRAM`, **$f_{\max} = 267.88\text{ MHz}$**.
+  - Avalon-MM + Shadow: `222 ALMs (< 1%)`, `525 FF`, `6 DSP (5%)`, `0 BRAM`, giảm **45.5% I/O** (`231 → 126` chân), **$f_{\max} = 165.62\text{ MHz}$** (đều vượt chuẩn **1080p@60fps = 148.5 MHz**).
+- **Mô phỏng hậu tổng hợp (ModelSim 10.5b Gate-Level `.vo`):** **100% PASS (0 Errors)** cho cả 2 phiên bản.
+
+---
+
+## Hướng dẫn chạy nhanh
+
+### 1. Chạy Unit Test (Icarus Verilog + GTKWave)
 ```powershell
+# Lõi thuần:
 iverilog -o sim\color_correction_core.vvp src\color_correction_core.v tb\color_correction_core_tb.v
 vvp sim\color_correction_core.vvp
-gtkwave sim\color_correction_core.vcd
+
+# Phiên bản Avalon-MM + Shadow Registers:
+iverilog -o sim\color_correction_avalon.vvp src\color_correction_core.v src\color_correction_avalon.v tb\color_correction_avalon_tb.v
+vvp sim\color_correction_avalon.vvp
 ```
 
-### 2. Thực nghiệm trên ảnh thật (không cần board FPGA)
-Chạy toàn bộ 5 preset (`white_balance`, `vivid`, `sepia`, `grayscale`, `bright_contrast`) trên ảnh ColorChecker tích hợp:
-
+### 2. Chạy thực nghiệm trên ảnh thật (không cần board FPGA)
 ```powershell
 python scripts\run_image_experiment.py --preset all
-```
-
-Hoặc chạy trên ảnh thật của riêng bạn (`.bmp`, `.ppm`, hoặc `.png`/`.jpg` nếu đã cài Pillow):
-
-```powershell
+# Hoặc trên ảnh riêng (.bmp / .ppm):
 python scripts\run_image_experiment.py --input path\to\image.bmp --preset white_balance
 ```
 
-Ảnh kết quả và ảnh ghép so sánh Trước/Sau được lưu trong `sim\results\`.
+### 3. Tổng hợp FPGA & Gate-Level Simulation (Quartus 18.1 + ModelSim 10.5b)
+```powershell
+cd quartus
+D:\Tool\Quartus\18.1\quartus\bin64\quartus_sh.exe -t build_quartus.tcl
+D:\Tool\Quartus\18.1\quartus\bin64\quartus_sh.exe -t build_avalon.tcl
+
+cd ..
+D:\Tool\Quartus\18.1\modelsim_ase\win32aloem\vsim.exe -c -do quartus/run_modelsim_gls.do
+D:\Tool\Quartus\18.1\modelsim_ase\win32aloem\vsim.exe -c -do quartus/run_modelsim_avalon_gls.do
+```
