@@ -7,6 +7,10 @@
 *.ghw
 *.log
 *.out
+sim/input_pixels.hex
+sim/output_pixels.hex
+sim/img_cfg.txt
+sim/results/
 
 # Backup & temporary files
 *.bak
