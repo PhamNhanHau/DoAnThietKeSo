@@ -1,7 +1,7 @@
 # Tiến Độ Đồ Án & Hướng Dẫn Viết Báo Cáo / Làm Slide
 
 > **Đề tài:** Thiết kế lõi IP phần cứng hiệu chỉnh màu sắc thời gian thực (**Color Correction Matrix IP Core**) cho FPGA (Camera → FPGA → HDMI).
-> **Cập nhật lần cuối:** 2026-12-05
+> **Cập nhật lần cuối:** 2026-12-16
 
 ---
 
@@ -16,6 +16,12 @@
 | **5. Tổng hợp FPGA Cyclone V (DE10-Standard — Quartus 18.1)** | ✅ Hoàn thành | `quartus/build_quartus.tcl`, `quartus/build_avalon.tcl`, `docs/fpga_synthesis_report.md` | **0 Errors**; `< 1% ALM`, `6 DSP`, `0 BRAM`; **$f_{\max}$ = 267.88 MHz** (lõi thuần) / **165.62 MHz** (Avalon-MM) — vượt chuẩn 1080p@60fps (148.5 MHz) |
 | **6. Mô phỏng hậu tổng hợp (Gate-Level Simulation — ModelSim 10.5b)** | ✅ Hoàn thành | `quartus/run_modelsim_gls.do`, `quartus/run_modelsim_avalon_gls.do` | **100% PASS (0 Errors)** trên cả 2 netlist mức cổng `.vo` Cyclone V |
 | **7. Báo cáo đồ án Word & Slide thuyết trình** | ✅ Hoàn thành | `BaoCao_DoAn_ColorCorrectionIP.docx`, `Slide_ThuyetTrinh_ColorCorrectionIP.pptx` | Báo cáo 16 trang (đủ sơ đồ, bảng biểu, Mục lục tự động, Tài liệu tham khảo) & 10 Slide có kịch bản thuyết trình (Speaker Notes) |
+| **8. Mô phỏng Video thật qua Avalon-MM** | ✅ Hoàn thành | `tb/tb_video_sim.v`, `scripts/run_video_experiment.py`, `sim/results/video_demo_compare.mp4` | **0 lỗi bit-exact** trên **2,448,000 pixel** (240×136 × 75 frame, đổi 5 preset giữa khung hình chống xé hình), **PSNR = 60.45 – 69.18 dB** (*Big Buck Bunny © Blender Foundation, CC BY 3.0*) |
+| **9. Mở rộng Linear-Light ISP (Degamma/Gamma LUT)** | ✅ Hoàn thành | `src/lut_srgb_degamma.v`, `src/lut_srgb_gamma.v`, `src/isp_color_pipeline.v`, `tb/isp_color_pipeline_tb.v`, `scripts/run_isp_experiment.py` | **100% PASS** unit test (5 chu kỳ, M10K BRAM); **0 lỗi bit-exact** ảnh thật; PSNR so với chuẩn vật lý tuyến tính tăng từ `22.73–28.64 dB` → **`46.27–51.68 dB`** (MAE `0.39–0.70`) |
+| **10. Mở rộng Auto White Balance (Gray World phần cứng)** | ✅ Hoàn thành | `src/awb_gray_world.v`, `src/isp_awb_pipeline.v`, `tb/isp_awb_pipeline_tb.v`, `tb/tb_awb_sim.v`, `scripts/run_awb_experiment.py` | **100% PASS** unit test (bộ chia tuần tự 13 chu kỳ, 0 DSP, kẹp biên `[0.5, 2.0]`); **0 lỗi bit-exact** vòng kín 2 khung hình trên 3 kịch bản ám màu |
+| **11. Nâng cấp 12-bit Linear-Light ISP (`Degamma 8→12b`, `Gamma 12→8b`)** | ✅ Hoàn thành | `src/lut_srgb_degamma_12b.v`, `src/lut_srgb_gamma_12b.v`, `src/color_correction_core_12b.v`, `src/isp_awb_pipeline_12b.v`, `scripts/run_isp_12b_experiment.py` | **100% PASS** unit test (bảo toàn chi tiết vùng tối `1..10` sai số 0); **0 lỗi bit-exact**; PSNR tăng từ `46.27–51.68 dB` (8-bit) → **`59.07–68.32 dB`** (12-bit, MAE `0.01–0.08`) |
+| **12. Robust AWB (Lọc điểm ảnh + IIR Smoothing) & Demo Video động** | ✅ Hoàn thành | `src/awb_robust_gray_world.v`, `tb/isp_awb_pipeline_12b_tb.v`, `tb/tb_awb_video_sim.v`, `scripts/run_awb_video_experiment.py`, `sim/results/awb_video_demo_compare.mp4` | **0 lỗi bit-exact** trên **1,958,400 pixel** (60 frame, 3 nguồn sáng thay đổi) và toàn bộ gain từng frame; lọc mượt IIR (`alpha = 1/4`) bám mượt chuyển cảnh (*Big Buck Bunny © Blender Foundation, CC BY 3.0*) |
+| **13. Tổng hợp Cyclone V cho `isp_awb_pipeline_12b` (Quartus 18.1)** | ✅ Hoàn thành | `quartus/build_isp12b.tcl`, `docs/fpga_synthesis_report.md` | **0 Errors**; `1,002 ALMs (2%)`, `1,826 FF`, `6 DSP (5%)`, `15 M10K BRAM (3%)`, **$f_{\max} = 166.09\text{ MHz}$** (Slow 85°C) / **166.39 MHz** (Slow 0°C) — **MET 1080p@60fps (148.5 MHz)** cả 4 góc |
 
 ---
 
@@ -36,6 +42,12 @@ Thành viên chỉ cần `git pull` là có sẵn toàn bộ dữ liệu đã x�
      - `docs/images/sepia_compare.png` — Hiệu ứng Sepia 3×3 (**PSNR 67.17 dB**, Bit-Exact PASS)
      - `docs/images/grayscale_compare.png` — Ảnh xám BT.601 (**PSNR 71.14 dB**, Bit-Exact PASS)
      - `docs/images/bright_contrast_compare.png` — Tăng sáng & tương phản (**PSNR 64.40 dB**, Bit-Exact PASS)
+4. **Kết quả thực nghiệm mở rộng (tạo tự động trong `sim/results/` khi chạy script):**
+   - `scripts/run_video_experiment.py` → `sim/results/video_demo_compare.mp4` & `.gif` (75 frame video thật qua Avalon-MM; ghi nguồn *Big Buck Bunny © Blender Foundation, CC BY 3.0* nếu chèn vào báo cáo/slide).
+   - `scripts/run_isp_experiment.py` → `sim/results/isp_<preset>_compare.png` (so sánh 3 khung: *Original | sRGB CCM | Linear-Light ISP*).
+   - `scripts/run_isp_12b_experiment.py` → `sim/results/isp12b_<preset>_compare.png` (so sánh 3 khung: *Original | 8-bit Linear ISP | 12-bit Linear ISP*, PSNR **59.07–68.32 dB**).
+   - `scripts/run_awb_experiment.py` → `sim/results/awb_<cast>_compare.png` (so sánh 3 khung: *Neutral Ground Truth | Cast Input | Hardware AWB Output*).
+   - `scripts/run_awb_video_experiment.py` → `sim/results/awb_video_demo_compare.mp4` & `.gif` (60 frame video thật 3 nguồn sáng thay đổi, 12-bit Robust AWB + IIR `alpha=1/4`; ghi nguồn *Big Buck Bunny © Blender Foundation, CC BY 3.0*).
 
 ---
 

@@ -75,6 +75,24 @@
 | **$f_{\max}$ (Slow 85°C)** | 279.56 MHz | **166.44 MHz** | Đạt chuẩn 1080p@60fps (148.5 MHz) |
 | **$f_{\max}$ (Slow 0°C)** | 267.88 MHz | **165.62 MHz** | Setup Slack = **+0.696 ns**, Hold = **+0.077 ns** (**MET**) |
 
+### 4.3. So sánh 3 thế hệ IP trên Cyclone V `5CSXFC6D6F31C6` (Bao gồm `isp_awb_pipeline_12b`)
+
+Phiên bản hoàn chỉnh nhất (`src/isp_awb_pipeline_12b.v`, gồm `Degamma 8→12b` + `Robust AWB + IIR` + `CCM 12-bit` + `Gamma 12→8b`, `IP_ID = 0xCC040001`, latency 6 chu kỳ) đã được tổng hợp bằng `quartus/build_isp12b.tcl` ở chế độ `HIGH PERFORMANCE EFFORT` với ràng buộc 148.5 MHz:
+
+| Hạng mục | `color_correction_core` (Lõi thuần) | `color_correction_avalon` (Avalon-MM v1) | `isp_awb_pipeline_12b` (12b Mini-ISP + Robust AWB) |
+|---|---:|---:|---:|
+| **I/O Pins** | 231 / 499 (46%) | 126 / 499 (25%) | **127 / 499 (25%)** |
+| **Logic (ALMs)** | 120 / 41,910 (< 1%) | 222 / 41,910 (< 1%) | **1,002 / 41,910 (2%)** |
+| **Registers (FFs)** | 320 | 525 | **1,826** |
+| **DSP Blocks** | 6 / 112 (5%) | 6 / 112 (5%) | **6 / 112 (5%)** *(AWB + IIR dùng 0 DSP)* |
+| **M10K BRAM Blocks** | 0 / 553 (0%) | 0 / 553 (0%) | **15 / 553 (3%)** *(107,520 bits / 2%)* |
+| **$f_{\max}$ (Slow 85°C)** | 279.56 MHz | 166.44 MHz | **166.09 MHz** |
+| **$f_{\max}$ (Slow 0°C)** | 267.88 MHz | 165.62 MHz | **166.39 MHz** |
+| **Worst Setup Slack @ 148.5 MHz** | +3.001 ns (**MET**) | +0.696 ns (**MET**) | **+0.713 ns** (Slow 85°C) / **+0.724 ns** (Slow 0°C) — **MET 4/4 góc** |
+| **Worst Hold Slack @ 148.5 MHz** | +0.150 ns (**MET**) | +0.077 ns (**MET**) | **+0.107 ns** (Fast 0°C) — **MET 4/4 góc** |
+
+> **Nhận xét kỹ thuật:** Toàn bộ khối Degamma/Gamma 12-bit (`15 M10K`), bộ lọc điểm ảnh ngoại lai, bộ chia tuần tự 13 chu kỳ và bộ lọc mượt IIR đều không tiêu tốn thêm khối DSP nào (giữ nguyên **6 DSP**), chỉ chiếm **2% ALM** và đạt **$f_{\max} = 166.09\text{ MHz}$**, đáp ứng chuẩn **Full HD 1080p@60fps (148.5 MHz)** ở cả 4 góc nhiệt độ/điện áp.
+
 ---
 
 ## 5. Mô phỏng hậu tổng hợp (Post-Fit Gate-Level Simulation trên ModelSim 10.5b)
@@ -93,9 +111,10 @@ Sau khi Place & Route trên Cyclone V, netlist mức cổng vật lý (`.vo` g�
 ## 6. Cách chạy lại tổng hợp & mô phỏng hậu tổng hợp
 ```powershell
 cd D:\Tool\IcarusVerilog\Project\DoAnMonHoc\quartus
-# 1. Tổng hợp lõi thuần & phiên bản Avalon-MM:
+# 1. Tổng hợp lõi thuần, phiên bản Avalon-MM & 12-bit Mini-ISP + Robust AWB:
 D:\Tool\Quartus\18.1\quartus\bin64\quartus_sh.exe -t build_quartus.tcl
 D:\Tool\Quartus\18.1\quartus\bin64\quartus_sh.exe -t build_avalon.tcl
+D:\Tool\Quartus\18.1\quartus\bin64\quartus_sh.exe -t build_isp12b.tcl
 
 # 2. Chạy Gate-Level Simulation trên ModelSim 10.5b (từ thư mục DoAnMonHoc/):
 cd D:\Tool\IcarusVerilog\Project\DoAnMonHoc
