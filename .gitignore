@@ -10,6 +10,23 @@
 sim/input_pixels.hex
 sim/output_pixels.hex
 sim/img_cfg.txt
+sim/sample_video.*
+sim/input_video.bin
+sim/output_video.hex
+sim/video_cfg.txt
+sim/isp_input_pixels.hex
+sim/isp_output_pixels.hex
+sim/isp_cfg.txt
+sim/awb_input_pixels.hex
+sim/awb_output_pixels.hex
+sim/awb_cfg.txt
+sim/isp12b_input_pixels.hex
+sim/isp12b_output_pixels.hex
+sim/isp12b_cfg.txt
+sim/awb_video_input.bin
+sim/awb_video_output.hex
+sim/awb_video_cfg.txt
+sim/awb_video_gains.txt
 sim/results/
 
 # Backup & temporary files
@@ -38,9 +55,14 @@ db/
 incremental_db/
 output_files/
 output_files_avalon/
+output_files_isp12b/
 simulation/
 *.qws
 c5_pin_model_dump.txt
 modelsim.ini
 transcript
 vsim.wlf
+
+# Python caches
+__pycache__/
+*.pyc
